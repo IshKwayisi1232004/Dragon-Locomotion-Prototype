@@ -147,7 +147,7 @@ As a result, the player character is now able to carry speed from their last sta
 
 ## 🎥 Gameplay / Demo
 
-**Video Demo:** Will be displayed soon!
+**Video Demo:** [Prototype 1](Videos/Prototype1.mp4)
 
 ---
 

@@ -281,17 +281,48 @@ void ADragonLocomotionCharacter::UpdateGlide(float DeltaTime)
 	);
 
 	// Get current horizontal speed
-	float CurrentSpeed = HorizontalVelocity.Size();
+	const FVector FinalVelocity = GetCharacterMovement()->Velocity;
 
-	// Gradually lose forward momentum
-	CurrentSpeed = FMath::Max(
-		CurrentSpeed - GlideDeceleration * DeltaTime,
-		MinimumGlideSpeed
-	);
+	// Dragon's forward direction projected onto the horizontal plane
+	FVector ForwardDirection = GetActorForwardVector();
+	ForwardDirection.Z = 0.0;
+	ForwardDirection.Normalize();
 
 	// Continue moving in the Dragon's facing direction
-	HorizontalVelocity =
-		GetActorForwardVector() * CurrentSpeed; 
+	HorizontalVelocity +=
+		ForwardDirection * GlideForwardAcceleration * DeltaTime;
+
+	// Areodynamic drag opposing existing horizontal motion
+	// This reduces acceleration as speed increases
+	const float DragFactor = FMath::Exp(-GlideDrag * DeltaTime);
+
+	HorizontalVelocity *= DragFactor;
+
+	// Gently steer velocity toward the dragon's facing direction, 
+	// while preserving its current horizontal speed
+	const float CurrentHorizontalSpeed = HorizontalVelocity.Size();
+
+	if (CurrentHorizontalSpeed > KINDA_SMALL_NUMBER)
+	{
+		const FVector TargetHorizontalVelocity =
+			ForwardDirection * CurrentHorizontalSpeed;
+
+		HorizontalVelocity = FMath::VInterpTo(
+			HorizontalVelocity,
+			TargetHorizontalVelocity,
+			DeltaTime,
+			FlightTurnSpeed
+		);
+	}
+
+	// Preserve a minimum horizontal glide speed.
+	// This is a safety floor, not the main source of forward movement.
+	const float UpdatedHorizontalSpeed = HorizontalVelocity.Size();
+
+	if (UpdatedHorizontalSpeed < MinimumGlideSpeed)
+	{
+		HorizontalVelocity = ForwardDirection * MinimumGlideSpeed;
+	}
 
 	Velocity.X = HorizontalVelocity.X;
 	Velocity.Y = HorizontalVelocity.Y;
@@ -323,8 +354,8 @@ void ADragonLocomotionCharacter::UpdateGlide(float DeltaTime)
 		LogDragonLocomotion,
 		Warning,
 		TEXT("GLIDING - Horizontal Speed: %f | Z Velocity: %f"),
-		CurrentSpeed,
-		Velocity.Z
+		FVector(FinalVelocity.X, FinalVelocity.Y, 0.0f).Size(),
+		FinalVelocity.Z
 	);
 }
 
@@ -747,27 +778,13 @@ void ADragonLocomotionCharacter::UpdateFlapBoost(float DeltaTime)
 		return;
 	}
 
-	const float PreviousBoost = CurrentFlapBoost;
-
+	// Let temporary flap boost expire over time.
+	// Do not subtract the bosst decay from actual velocity:
+	// forward momentum should carry into the glide. 
 	CurrentFlapBoost = FMath::Max(
 		CurrentFlapBoost - FlapBoostDecay * DeltaTime,
 		0.0f
 	);
-
-	const float BoostRemoved = PreviousBoost - CurrentFlapBoost;
-
-	if (BoostRemoved <= 0.0f)
-	{
-		return; 
-	}
-
-	FVector Velocity = GetCharacterMovement()->Velocity;
-
-	const FVector ForwardDirection = GetActorForwardVector();
-
-	Velocity -= ForwardDirection * BoostRemoved;
-
-	GetCharacterMovement()->Velocity = Velocity;
 }
 
 void ADragonLocomotionCharacter::Tick(float DeltaTime)

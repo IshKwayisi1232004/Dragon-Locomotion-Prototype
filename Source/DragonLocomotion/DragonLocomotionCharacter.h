@@ -138,8 +138,13 @@ protected:
     UPROPERTY(EditAnywhere, Category = "Diving")
     float DivePitchInterpSpeed = 4.0f;
 
-    UPROPERTY(EditAnywhere, Category = "Gliding")
-    float GlideDrag = 50.0f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight|Glide",
+        meta = (ClampMin = "0.0"))
+    float GlideForwardAcceleration = 120.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight|Glide",
+        meta = (ClampMin = "0.0"))
+    float GlideDrag = 0.20f;
 
     UPROPERTY(EditAnywhere, Category = "Flight")
     float FlightTurnSpeed = 4.0f;
