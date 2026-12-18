@@ -489,8 +489,8 @@ void ADragonLocomotionCharacter::DoLook(float Yaw, float Pitch)
 			// Limit vertical camera rotation relative to the dragon
 			FlightCameraPitchOffset = FMath::Clamp(
 				FlightCameraPitchOffset + Pitch,
-				-FlightCameraPitchOffset,
-				FlightCameraPitchOffset
+				-FlightCameraPitchLimit,
+				FlightCameraPitchLimit
 			);
 
 			// Allow normal vertical camera rotation
